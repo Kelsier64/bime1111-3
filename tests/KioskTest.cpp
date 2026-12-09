@@ -70,7 +70,9 @@ TEST_F(KioskTest, AcceptsStarRatingsAndLegacyIntegersAndRejectsInvalidInput) {
 TEST_F(KioskTest, HelpListsTheOwnerCommandAndReturnsToTheOriginalScreen) {
     ASSERT_TRUE(kiosk.handle("help"));
     EXPECT_EQ(app.page(), DeliveryApp::Page::Help);
-    EXPECT_NE(render(app).find("update ID FEE RATING"), std::string::npos);
+    const auto help = render(app);
+    EXPECT_NE(help.find("update ID FEE RATING"), std::string::npos);
+    EXPECT_NE(help.find("A1x2 B1 #no ice    Add items"), std::string::npos);
     ASSERT_TRUE(kiosk.handle(""));
     EXPECT_EQ(app.page(), DeliveryApp::Page::Restaurants);
     ASSERT_TRUE(kiosk.handle("update 101 25 49"));
@@ -176,9 +178,46 @@ TEST_F(KioskTest, OpensAnEmptyMenuAndReturnsToRestaurants) {
     EXPECT_TRUE(app.session().cart().empty());
     EXPECT_EQ(loadedIds, (std::vector<int>{102}));
 
+    ASSERT_TRUE(kiosk.handle("qr"));
+    EXPECT_EQ(app.page(), DeliveryApp::Page::Menu);
+    EXPECT_EQ(kiosk.message(), "There is no menu to show on your phone yet.");
+
     ASSERT_TRUE(kiosk.handle("b"));
     EXPECT_EQ(kiosk.message(), "Back to restaurants.");
     EXPECT_EQ(app.page(), DeliveryApp::Page::Restaurants);
+}
+
+TEST_F(KioskTest, PhoneMenuReturnsToTheSameCartAndSupportsQuit) {
+    ASSERT_TRUE(kiosk.handle("open 101"));
+    ASSERT_TRUE(kiosk.handle("A1x2 #no cilantro"));
+    const auto& cart = app.session().cart();
+    for (const auto* back : {"", "b"}) {
+        ASSERT_TRUE(kiosk.handle("qr"));
+        ASSERT_EQ(app.page(), DeliveryApp::Page::Qr);
+        ASSERT_TRUE(kiosk.handle(back));
+        ASSERT_EQ(app.page(), DeliveryApp::Page::Menu);
+        ASSERT_EQ(cart.lines().size(), 1u);
+        EXPECT_EQ(cart.lines()[0].code, "A1");
+        EXPECT_EQ(cart.lines()[0].note, "no cilantro");
+        EXPECT_EQ(cart.itemCount(), 2);
+    }
+    ASSERT_TRUE(kiosk.handle("qr"));
+    ASSERT_EQ(app.page(), DeliveryApp::Page::Qr);
+    EXPECT_FALSE(kiosk.handle("q"));
+}
+
+TEST(KioskMenuTest, TooLargePhoneMenusKeepTheMenuOpen) {
+    // 800 bytes fit a QR code wider than the screen; 3000 exceed the encoder's capacity.
+    for (const auto nameLength : {800, 3000}) {
+        DeliveryApp app({{101, "Cafe", 0, 45}});
+        Kiosk kiosk(app, [nameLength](int) {
+            return Menu({{"A1", "Sides", std::string(nameLength, 'A'), 10, false, {}}});
+        });
+        ASSERT_TRUE(kiosk.handle("open 101"));
+        ASSERT_TRUE(kiosk.handle("qr"));
+        EXPECT_EQ(app.page(), DeliveryApp::Page::Menu);
+        EXPECT_EQ(kiosk.message(), "This menu is too large to show as a QR code on this screen.");
+    }
 }
 
 TEST(KioskMenuTest, PaginatesLongMenusWhileKeepingTheCartVisible) {
@@ -207,7 +246,7 @@ TEST(KioskMenuTest, PaginatesLongMenusWhileKeepingTheCartVisible) {
 TEST_F(KioskTest, ScriptedRunShowsReceiptAndReturnsToRestaurantsWithoutEscapes) {
     std::istringstream in("open 101\nA1x2\npay\n\nq\n");
     std::ostringstream out;
-    kiosk.run(in, out);
+    kiosk.run(in, out, false);
 
     const auto transcript = out.str();
     const auto restaurants = transcript.find("FoodPanda  /  Restaurants");
@@ -221,6 +260,17 @@ TEST_F(KioskTest, ScriptedRunShowsReceiptAndReturnsToRestaurantsWithoutEscapes) 
     EXPECT_EQ(transcript.find('\x1B'), std::string::npos);
     EXPECT_NE(transcript.find("Browse > \nBye!\n"), std::string::npos);
     EXPECT_TRUE(app.session().cart().empty());
+}
+
+TEST_F(KioskTest, ClearingStillWorksWithColorDisabled) {
+    std::istringstream in("q\n");
+    std::ostringstream out;
+    kiosk.run(in, out);
+
+    const std::string clear = "\x1B[2J\x1B[H";
+    const auto transcript = out.str();
+    EXPECT_EQ(transcript.compare(0, clear.size(), clear), 0);
+    EXPECT_EQ(transcript.find('\x1B', clear.size()), std::string::npos);
 }
 
 }  // namespace

@@ -5,9 +5,9 @@ make -s main || exit 1
 program=./main
 [ "$OS" = "Windows_NT" ] && program=./main.exe
 
-raw=$(printf '%s\n' "open 107" "a1x2 B1 #no cilantro, extra soup A9" "A3" "C2*100" "u" "pay" "" \
+raw=$(printf '%s\n' "open 107" "qr" "" "a1x2 B1 #no cilantro, extra soup A9" "A3" "C2*100" "u" "pay" "" \
     "sort rating" "open 999" "help" "b" "q" | "$program" --no-clear) || exit 1
-plain=$(printf '%s\n' "107" "q" | "$program" --no-color) || exit 1
+plain=$(printf '%s\n' "107" "qr" "b" "q" | "$program" --no-color --no-clear) || exit 1
 esc=$(printf '\033')
 out=$(printf '%s\n' "$raw" | sed "s/$esc\\[[0-?]*[ -/]*[@-~]//g" | tr -d '\r')
 
@@ -19,6 +19,9 @@ expect() {
     fi
 }
 expect "FoodPanda  /  Restaurants"
+expect "FoodPanda  /  Phone menu"
+expect "Scan with your phone camera to read the menu."
+expect "Press Enter or type b to go back to the menu."
 expect "Your cart"
 expect "Braised pork rice, 1"
 expect "Note: no cilantro, extra"
@@ -35,12 +38,16 @@ expect "Restaurant 999 was not found."
 expect "update ID FEE RATING"
 expect "Bye!"
 
-if ! printf '%s\n' "$raw" | grep -qF "$esc"; then
-    echo "smoke: no ANSI in the default color mode"
+if ! printf '%s\n' "$raw" | grep -qF "${esc}[30;107m"; then
+    echo "smoke: missing QR colors with --no-clear"
+    status=1
+fi
+if printf '%s\n' "$raw" | grep -qF "${esc}[2J"; then
+    echo "smoke: unexpected screen clear with --no-clear"
     status=1
 fi
 if printf '%s\n' "$plain" | grep -qF "$esc"; then
-    echo "smoke: unexpected ESC in --no-color output"
+    echo "smoke: unexpected ESC with --no-color --no-clear"
     status=1
 fi
 

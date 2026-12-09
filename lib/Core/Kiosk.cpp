@@ -1,6 +1,5 @@
 #include "Kiosk.h"
 #include "Order/OrderCode.h"
-#include "Qr/QrCode.h"
 
 #include <algorithm>
 #include <cmath>
@@ -108,6 +107,10 @@ bool Kiosk::handle(const std::string& line) {
             app_.showPage(beforeHelp_);
             app_.setMessage("");
         }
+    } else if (app_.page() == DeliveryApp::Page::Qr) {
+        if (command.empty() || (single && command == "b")) {
+            app_.showPage(DeliveryApp::Page::Menu);
+        }
     } else if (single && (command == "help" || command == "?")) {
         beforeHelp_ = app_.page();
         app_.showPage(DeliveryApp::Page::Help);
@@ -123,9 +126,8 @@ bool Kiosk::handle(const std::string& line) {
 }
 
 void Kiosk::run(std::istream& in, std::ostream& out, bool clearScreen) {
-    const bool clear = clearScreen && app_.colorEnabled();
     while (true) {
-        if (clear) out << "\x1B[2J\x1B[H";
+        if (clearScreen) out << "\x1B[2J\x1B[H";
         app_.render(out);
         out << std::flush;
         std::string line;
@@ -133,7 +135,7 @@ void Kiosk::run(std::istream& in, std::ostream& out, bool clearScreen) {
             out << '\n';
             return;
         }
-        if (!clear) out << '\n';
+        if (!clearScreen) out << '\n';
         if (!handle(line)) {
             out << "Bye!\n";
             return;
@@ -257,11 +259,14 @@ void Kiosk::handleMenuCommand(const std::string& line, const std::string& comman
             app_.setMessage("Your order is confirmed.", Style::Success);
         }
     } else if (single && command == "qr") {
+        if (session.menu().empty()) {
+            app_.setMessage("There is no menu to show on your phone yet.");
+            return;
+        }
         try {
-            encodeQr(session.restaurant().name);
-            app_.setMessage("QR code ready.", Style::Success);
-        } catch (const std::logic_error&) {
-            app_.setMessage("The phone menu is coming soon.", Style::Warning);
+            app_.showPhoneMenu();
+        } catch (const std::length_error&) {
+            app_.setMessage("This menu is too large to show as a QR code on this screen.", Style::Error);
         }
     } else {
         addOrderLine(line);
