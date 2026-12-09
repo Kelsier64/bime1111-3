@@ -21,6 +21,11 @@ target_include_directories(Core
 
 add_executable(main tools/cli/main.cpp)
 target_link_libraries(main PRIVATE Core)
+if(MINGW)
+    # Link the C++ runtime in, so main.exe does not crash when another
+    # libstdc++-6.dll comes first on PATH (see the Makefile).
+    target_link_options(main PRIVATE -static)
+endif()
 
 # Unit tests (gtest is allowed for tests only). Skipped when gtest is not installed.
 option(BUILD_TESTS "Build the gtest unit tests" ON)
