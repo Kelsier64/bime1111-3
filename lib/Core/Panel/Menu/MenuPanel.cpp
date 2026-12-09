@@ -1,13 +1,54 @@
 #include "Panel/Menu/MenuPanel.h"
+#include "Panel/Component/Title.h"
 
 #include <memory>
+#include <sstream>
 #include <utility>
 
-MenuPanel::MenuPanel(const OrderSession& session) {
-    auto commandBar = std::make_unique<MenuCommandBar>("");
-    commandBar_ = commandBar.get();
-    addComponent(std::make_unique<MenuTitle>(session));
-    addComponent(std::make_unique<MenuList>(session));
-    addComponent(std::make_unique<CartView>(session));
-    addComponent(std::move(commandBar));
+namespace {
+
+class MenuColumns : public Panel {
+public:
+    MenuColumns(const OrderSession& session, bool color) {
+        auto menu = std::make_unique<MenuList>(session.menu(), color);
+        list_ = menu.get();
+        addComponent(std::move(menu));
+        auto cart = std::make_unique<CartView>(session.cart(), color);
+        cart_ = cart.get();
+        addComponent(std::move(cart));
+    }
+
+    MenuList& list() { return *list_; }
+
+    void render(std::ostream& out) const override {
+        std::stringstream menu, cart;
+        list_->render(menu);
+        cart_->render(cart);
+        ui::rule(out, ui::Rule::Split, kMenuCellWidth);
+        for (std::string left, right;;) {
+            const bool hasMenuRow = static_cast<bool>(std::getline(menu, left));
+            const bool hasCartRow = static_cast<bool>(std::getline(cart, right));
+            if (!hasMenuRow && !hasCartRow) break;
+            ui::columns(out, hasMenuRow ? left : "", kMenuCellWidth, hasCartRow ? right : "");
+        }
+        ui::rule(out, ui::Rule::SplitBottom, kMenuCellWidth);
+    }
+
+private:
+    MenuList* list_;
+    CartView* cart_;
+};
+
+}  // namespace
+
+MenuPanel::MenuPanel(const OrderSession& session, const Feedback& feedback, bool color) {
+    addComponent(std::make_unique<Title>("Menu", color, &session.restaurant().name));
+    auto columns = std::make_unique<MenuColumns>(session, color);
+    list_ = &columns->list();
+    addComponent(std::move(columns));
+    addComponent(std::make_unique<CommandBar>(feedback, color,
+        std::initializer_list<std::string_view>{
+            "A1x2 B1 #note  Add to cart    u  Undo    pay  Check out    n / p  Pages",
+            "b  Restaurants    qr  Phone menu    help  All commands    q  Quit"
+        }, "Order > "));
 }

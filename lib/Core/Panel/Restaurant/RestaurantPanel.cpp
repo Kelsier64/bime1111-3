@@ -1,16 +1,22 @@
 #include "Panel/Restaurant/RestaurantPanel.h"
 #include "Panel/Component/StatusBar.h"
 #include "Panel/Component/Title.h"
+
 #include <memory>
 #include <utility>
 
-RestaurantPanel::RestaurantPanel(const RestaurantData& data, int pageSize) {
-    auto table = std::make_unique<RestaurantList>(data, pageSize);
-    auto commandBar = std::make_unique<CommandBar>("");
-    table_ = table.get();
-    commandBar_ = commandBar.get();
-    addComponent(std::make_unique<Title>("FoodPanda Restaurant Browser"));
-    addComponent(std::move(table));
+RestaurantPanel::RestaurantPanel(const RestaurantData& data, int pageSize,
+                                 const Feedback& feedback, bool color) {
+    addComponent(std::make_unique<Title>("Restaurants", color));
     addComponent(std::make_unique<StatusBar>(data));
-    addComponent(std::move(commandBar));
+
+    auto table = std::make_unique<RestaurantList>(data, pageSize, color);
+    table_ = table.get();
+    addComponent(std::move(table));
+
+    addComponent(std::make_unique<CommandBar>(feedback, color,
+        std::initializer_list<std::string_view>{
+            "ID / open ID  Menu    n / p  Pages    help  All commands    q  Quit",
+            "fee 30  Max fee    rating 4.5  Min rating    sort fee    clear  Filters"
+        }, "Browse > "));
 }

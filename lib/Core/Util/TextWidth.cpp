@@ -81,6 +81,15 @@ char32_t decodeNext(std::string_view text, std::size_t& index) {
     return codePoint;
 }
 
+// A CSI consists of ESC [, parameter bytes, intermediate bytes, and a final byte.
+std::size_t skipCsi(std::string_view text, std::size_t index) {
+    if (text[index] != '\x1B' || text.substr(index, 2) != "\x1B[") return index;
+    std::size_t next = index + 2;
+    while (next < text.size() && text[next] >= 0x30 && text[next] <= 0x3F) ++next;
+    while (next < text.size() && text[next] >= 0x20 && text[next] <= 0x2F) ++next;
+    return next < text.size() && text[next] >= 0x40 && text[next] <= 0x7E ? next + 1 : index;
+}
+
 }  // namespace
 
 int codePointWidth(char32_t codePoint) {
@@ -93,7 +102,11 @@ int codePointWidth(char32_t codePoint) {
 int displayWidth(std::string_view text) {
     int width = 0;
     std::size_t index = 0;
-    while (index < text.size()) width += codePointWidth(decodeNext(text, index));
+    while (index < text.size()) {
+        const auto next = skipCsi(text, index);
+        if (next != index) index = next;
+        else width += codePointWidth(decodeNext(text, index));
+    }
     return width;
 }
 
@@ -123,6 +136,21 @@ std::string padLeft(std::string_view text, int width) {
     const int gap = width - displayWidth(fitted);
     if (gap <= 0) return fitted;
     return std::string(static_cast<std::size_t>(gap), ' ') + fitted;
+}
+
+std::string singleLine(std::string_view text) {
+    std::string clean;
+    clean.reserve(text.size());
+    std::size_t index = 0;
+    while (index < text.size()) {
+        const auto start = index;
+        const char32_t cp = decodeNext(text, index);
+        if (cp < 0x20 || (cp >= 0x7F && cp < 0xA0) || cp == 0x2028 || cp == 0x2029)
+            clean.push_back(' ');
+        else
+            clean.append(text.substr(start, index - start));
+    }
+    return clean;
 }
 
 }  // namespace text

@@ -1,51 +1,45 @@
 #include "Panel/Restaurant/RestaurantList.h"
-#include "Panel/Component/Border.h"
-#include "Panel/Component/CenteredText.h"
+#include "Panel/Component/Terminal.h"
+#include "Util/TextWidth.h"
+
 #include <algorithm>
-#include <iomanip>
-#include <memory>
 #include <stdexcept>
 #include <string>
 
-#include "Util/TextWidth.h"
+namespace {
 
-// docs/HW5-README.md gives the exact text each component prints.
+constexpr int kIdWidth = 10;
+constexpr int kFeeWidth = 11;
+constexpr int kRatingWidth = 8;
+constexpr int kNameWidth = ui::kContentWidth - kIdWidth - kFeeWidth - kRatingWidth - 6;
 
-void TableHeader::render(std::ostream& out) const {
-    out << "| " << text::padRight("ID", 10) << " | " << text::padRight("Restaurant", 24)
-        << " | " << text::padLeft("Fee", 9) << " | " << text::padLeft("Rating", 6) << " |\n";
+void tableRow(std::ostream& out, std::string_view id, std::string_view name, std::string_view fee,
+              std::string_view rating, bool heading, bool color) {
+    const ui::Style label = heading ? ui::Style::Bold : ui::Style::Plain;
+    ui::row(out, ui::styled(text::padRight(id, kIdWidth) + "  " +
+                           text::padRight(ui::clip(name, kNameWidth), kNameWidth), label, color) +
+                     "  " + ui::styled(text::padLeft(fee, kFeeWidth), ui::Style::Bold, color) +
+                     "  " + ui::styled(text::padLeft(rating, kRatingWidth),
+                                       heading ? label : ui::Style::Warning, color));
 }
 
-RestaurantRow::RestaurantRow(const Restaurant& restaurant) : restaurant_(restaurant) {}
+}  // namespace
 
-void RestaurantRow::render(std::ostream& out) const {
-    // HW5 printed the first 24 bytes of the name. The final project cuts at 24
-    // terminal columns instead, so a Chinese name is never cut inside a character
-    // and the row stays aligned. ASCII names print exactly as in HW5.
-    const std::string rating =
-        std::to_string(restaurant_.rating / 10) + "." + std::to_string(restaurant_.rating % 10);
-    out << "| " << text::padLeft(std::to_string(restaurant_.id), 10) << " | "
-        << text::padRight(restaurant_.name, 24) << " | "
-        << text::padLeft(std::to_string(restaurant_.deliveryFee), 9) << " | "
-        << text::padLeft(rating, 6) << " |\n";
-}
-
-// Provided.
-RestaurantList::RestaurantList(const RestaurantData& data, int pageSize)
-    : data_(data), pageSize_(pageSize) {
+RestaurantList::RestaurantList(const RestaurantData& data, int pageSize, bool color)
+    : data_(data), pageSize_(pageSize), color_(color) {
     if (pageSize < 1 || pageSize > 8) throw std::invalid_argument("Page size must be 1..8");
 }
+
 int RestaurantList::getTotalPages() const {
     const std::size_t count = data_.getFilteredAndSorted().size();
-    const std::size_t size = static_cast<std::size_t>(pageSize_);
-    const std::size_t pages = (count + size - 1) / size;
-    return pages == 0 ? 1 : static_cast<int>(pages);
+    return std::max(1, static_cast<int>((count + pageSize_ - 1) / pageSize_));
 }
-// Provided (the page handling from HW4).
+
 int RestaurantList::getCurrentPage() const { return std::min(page_, getTotalPages()); }
-void RestaurantList::nextPage() { page_ = std::min(getCurrentPage() + 1, getTotalPages()); }
+void RestaurantList::nextPage() { page_ = std::min(page_ + 1, getTotalPages()); }
 void RestaurantList::prevPage() { page_ = std::max(1, getCurrentPage() - 1); }
 void RestaurantList::firstPage() { page_ = 1; }
+
 std::vector<Restaurant> RestaurantList::getCurrentItems() const {
     const auto all = data_.getFilteredAndSorted();
     const auto first = std::min(all.size(), static_cast<std::size_t>(getCurrentPage() - 1) * pageSize_);
@@ -54,18 +48,17 @@ std::vector<Restaurant> RestaurantList::getCurrentItems() const {
 }
 
 void RestaurantList::render(std::ostream& out) const {
-    Panel page;
-    page.addComponent(std::make_unique<TableHeader>());
-    page.addComponent(std::make_unique<Border>('|'));
+    ui::rule(out, ui::Rule::Middle);
+    tableRow(out, "ID", "Restaurant", "Delivery", "Rating", true, color_);
     const auto items = getCurrentItems();
-    if (items.empty()) {
-        page.addComponent(std::make_unique<CenteredText>("No matching restaurants"));
-    } else {
-        for (const auto& r : items) page.addComponent(std::make_unique<RestaurantRow>(r));
+    if (items.empty()) ui::row(out, "No matching restaurants.");
+    for (const auto& restaurant : items) {
+        tableRow(out, std::to_string(restaurant.id), restaurant.name,
+                 restaurant.deliveryFee == 0 ? "Free" : ui::formatPrice(restaurant.deliveryFee),
+                 "\xE2\x98\x85 " + ui::formatRating(restaurant.rating), false, color_);
     }
-    page.addComponent(std::make_unique<Border>('|'));
-    page.addComponent(std::make_unique<CenteredText>(
-        "Page " + std::to_string(getCurrentPage()) + " / " + std::to_string(getTotalPages())));
-    page.addComponent(std::make_unique<Border>(' '));
-    page.render(out);
+    ui::rule(out, ui::Rule::Middle);
+    ui::row(out, ui::styled("Page " + std::to_string(getCurrentPage()) + " / " +
+                            std::to_string(getTotalPages()), ui::Style::Dim, color_));
+    ui::rule(out, ui::Rule::Bottom);
 }

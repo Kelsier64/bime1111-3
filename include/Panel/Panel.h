@@ -4,15 +4,6 @@
  *
  * Source: the course HW5 skeleton (see docs/HW5-README.md), implemented in Panel/Panel.cpp.
  *
- * @verbatim
-   Renderable                anything that can be drawn
-   +-- Panel                 holds child Renderable objects
-   |   +-- RestaurantPanel   (Panel/Restaurant/)
-   +-- Border, CenteredText, Title, StatusBar, CommandBar   (Panel/Component/)
-       TableHeader, RestaurantRow, RestaurantList           (Panel/Restaurant/)
-                             components: draw themselves, hold no children
-   @endverbatim
- *
  * A Panel may contain components and other panels, so the screen is a tree.
  * Callers draw any node of the tree the same way: node.render(out).
  */
@@ -22,9 +13,6 @@
 #include <memory>
 #include <ostream>
 #include <vector>
-
-/// Screen width between the two edges, in characters.
-inline constexpr int kInnerWidth = 60;
 
 /**
  * @brief Anything that can be drawn on the screen.
