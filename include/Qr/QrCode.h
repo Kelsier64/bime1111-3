@@ -1,18 +1,15 @@
 /**
  * @file QrCode.h
- * @brief QR code encoder interface (new in the final project; not built yet).
+ * @brief Offline QR code encoder and terminal renderer.
  *
  * The phone menu works without a network: the menu text itself is stored in the
  * QR code, and a phone camera shows the text when it scans the code.
- *
- * TODO(qr owners): implement encodeQr() in lib/Core/Qr/QrCode.cpp from the QR
- * code standard (ISO/IEC 18004): byte mode, Reed-Solomon error correction,
- * mask selection, versions 1 to 20 at least. Test it against known codes.
  */
 #ifndef FOODPANDA_QR_QRCODE_H
 #define FOODPANDA_QR_QRCODE_H
 
 #include <cstddef>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -33,10 +30,16 @@ struct QrCode {
 };
 
 /**
- * @brief Encodes UTF-8 text in the smallest QR code version that holds it.
- * @throws std::length_error if the text is too long for any supported version.
- * @throws std::logic_error until the encoder is written.
+ * @brief Encodes UTF-8 text in byte mode using the smallest fitting version (1-40).
+ * @throws std::length_error if the text is too long for version 40.
  */
 QrCode encodeQr(std::string_view text, QrErrorCorrection level = QrErrorCorrection::Low);
+
+/**
+ * @brief Renders two module rows per terminal line, surrounded by light modules.
+ * With color, each line uses black foreground on bright white. Otherwise,
+ * blocks represent light modules on a dark terminal. Negative quiet zones are zero.
+ */
+std::vector<std::string> renderQr(const QrCode& code, bool color, int quietZone = 4);
 
 #endif
