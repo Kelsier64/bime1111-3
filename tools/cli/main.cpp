@@ -1,55 +1,32 @@
 #include "DeliveryApp.h"
 #include "GetRestaurantData.h"
+#include "Kiosk.h"
+#include "Menu/GetMenuData.h"
+
 #include <iostream>
-#include <sstream>
 #include <stdexcept>
+#include <string>
 
-int main(){
-    DeliveryApp app(getRestaurantData(), 5);
-    RestaurantData& data = app.data();      // filters, sorting, updates
-    RestaurantList& table = app.table();    // pages
-
-    std::string message = "Welcome! Ratings use 0..50 (45 means 4.5).";
-    while (true){
-        // Clear the screen and move the cursor to the top-left, as in HW3.
-        std::cout << "\033[2J\033[H";
-        // The screen was built once; draw it in its current state.
-        app.setMessage(message);
-        app.render(std::cout);
-        std::cout << std::flush;
-        std::string line, command, arg, extra;
-        if (!std::getline(std::cin, line)) break;
-        std::istringstream input(line);
-        input >> command;
-        auto end = [&]{ if (input >> extra) throw std::invalid_argument("Unexpected argument"); };
-        try {
-            if (command == "q"){ end(); std::cout << "Bye!\n"; break; }
-            if (command == "n"){ end(); table.nextPage(); }
-            else if (command == "p"){ end(); table.prevPage(); }
-            else if (command == "clear"){ end(); data.clearFilters(); table.firstPage(); }
-            else if (command == "fee" || command == "rating"){
-                int value;
-                if (!(input >> value)) throw std::invalid_argument("Expected integer");
-                end();
-                if (command == "fee") data.setMaxDeliveryFee(value);
-                else data.setMinRating(value);
-                table.firstPage();              // new results start on page 1
-            } else if (command == "sort"){
-                input >> arg; end();
-                if (arg == "id") data.setSortMode(SortMode::IdAscending);
-                else if (arg == "fee") data.setSortMode(SortMode::DeliveryFeeAscending);
-                else if (arg == "rating") data.setSortMode(SortMode::RatingDescending);
-                else throw std::invalid_argument("Use id, fee, or rating");
-                table.firstPage();
-            } else if (command == "update"){
-                int id, fee, rating;
-                if (!(input >> id >> fee >> rating)) throw std::invalid_argument("Expected ID FEE RATING");
-                end();
-                if (data.updateRestaurant(id, fee, rating)){ table.firstPage(); message = "Updated."; }
-                else message = "ID not found.";
-                continue;
-            } else throw std::invalid_argument("Unknown command");
-            message = "OK";
-        } catch (const std::exception& e){ message = std::string("Error: ") + e.what(); }
+// Run from the project folder so data/restaurants.csv and data/menus/ are found.
+// --no-clear keeps every screen on the terminal (useful with piped input).
+int main(int argc, char* argv[]) {
+    bool clearScreen = true;
+    for (int i = 1; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg == "--no-clear") {
+            clearScreen = false;
+        } else {
+            std::cerr << "Usage: main [--no-clear]\n";
+            return 2;
+        }
     }
+    try {
+        DeliveryApp app(getRestaurantData(), 5);
+        Kiosk kiosk(app, [](int id) { return getMenuDataOrEmpty(menuPathFor(id)); });
+        kiosk.run(std::cin, std::cout, clearScreen);
+    } catch (const std::exception& e) {
+        std::cerr << "Error: " << e.what() << '\n';
+        return 1;
+    }
+    return 0;
 }

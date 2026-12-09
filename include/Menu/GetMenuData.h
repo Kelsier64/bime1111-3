@@ -1,0 +1,37 @@
+/**
+ * @file GetMenuData.h
+ * @brief Reads a restaurant's menu from data/menus/<id>.csv.
+ *
+ * File format (UTF-8, first line is a header and is skipped):
+ * @verbatim
+   code,category,name,price,soldOut,tags
+   A1,Rice,Braised pork rice,35,no,
+   A2,Rice,Chicken leg rice,95,no,hot
+   B2,Soup,Miso soup,25,yes,veg;light
+   @endverbatim
+ * soldOut is yes/no (or true/false, 1/0). tags are separated by ';'.
+ */
+#ifndef FOODPANDA_MENU_GETMENUDATA_H
+#define FOODPANDA_MENU_GETMENUDATA_H
+
+#include "Menu/Menu.h"
+
+#include <string>
+
+/// @return The menu file of restaurant @p restaurantId inside @p directory.
+std::string menuPathFor(int restaurantId, const std::string& directory = "data/menus");
+
+/**
+ * @brief Reads the menu file at @p path.
+ * @throws std::runtime_error if the file cannot be opened or a line is invalid;
+ *         the message names the file and the line number.
+ */
+Menu getMenuData(const std::string& path);
+
+/**
+ * @brief Like getMenuData(), but a missing file gives an empty menu.
+ * @throws std::runtime_error if the file exists but is invalid.
+ */
+Menu getMenuDataOrEmpty(const std::string& path);
+
+#endif

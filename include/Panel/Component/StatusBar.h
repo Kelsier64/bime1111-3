@@ -2,9 +2,10 @@
  * @file StatusBar.h
  * @brief The StatusBar component.
  *
- * Provided interface: DO NOT MODIFY. Implement Panel/Component/StatusBar.cpp.
+ * Source: the course HW5 skeleton (see docs/HW5-README.md), implemented in Panel/Component/StatusBar.cpp.
  */
-#pragma once
+#ifndef FOODPANDA_PANEL_COMPONENT_STATUSBAR_H
+#define FOODPANDA_PANEL_COMPONENT_STATUSBAR_H
 #include "Panel/Panel.h"
 #include "Restaurant/RestaurantData.h"
 
@@ -23,3 +24,5 @@ public:
 private:
     const RestaurantData& data_;   ///< Read on every render().
 };
+
+#endif

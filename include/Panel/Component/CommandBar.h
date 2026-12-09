@@ -2,9 +2,10 @@
  * @file CommandBar.h
  * @brief The CommandBar component.
  *
- * Provided interface: DO NOT MODIFY. Implement Panel/Component/CommandBar.cpp.
+ * Source: the course HW5 skeleton (see docs/HW5-README.md), implemented in Panel/Component/CommandBar.cpp.
  */
-#pragma once
+#ifndef FOODPANDA_PANEL_COMPONENT_COMMANDBAR_H
+#define FOODPANDA_PANEL_COMPONENT_COMMANDBAR_H
 #include "Panel/Panel.h"
 #include <string>
 
@@ -24,3 +25,5 @@ public:
 private:
     std::string message_;   ///< The message to show.
 };
+
+#endif

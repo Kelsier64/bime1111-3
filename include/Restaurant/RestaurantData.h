@@ -2,10 +2,12 @@
  * @file RestaurantData.h
  * @brief SortMode and RestaurantData: the data part of the app.
  *
- * Provided interface: DO NOT MODIFY. Implement Restaurant/RestaurantData.cpp.
+ * Source: the course HW5 skeleton (see docs/HW5-README.md), implemented in Restaurant/RestaurantData.cpp.
  */
-#pragma once
+#ifndef FOODPANDA_RESTAURANT_RESTAURANTDATA_H
+#define FOODPANDA_RESTAURANT_RESTAURANTDATA_H
 #include "Restaurant/Restaurant.h"
+#include <optional>
 #include <vector>
 
 /**
@@ -78,9 +80,18 @@ public:
      * @return Copies of the matching records; changing them does not affect the object.
      */
     std::vector<Restaurant> getFilteredAndSorted() const;
+    /**
+     * @brief Finds one restaurant by ID, whether or not the filters hide it.
+     *
+     * Added for the final project: `open ID` uses it to show a menu.
+     * @return A copy of the restaurant, or std::nullopt if no restaurant has @p id.
+     */
+    std::optional<Restaurant> findById(int id) const;
 private:
     std::vector<Restaurant> restaurants_;          ///< All records, sorted by ID.
     int maxDeliveryFee_ = -1;                      ///< -1: fee filter disabled.
     int minRating_ = -1;                           ///< -1: rating filter disabled.
     SortMode sortMode_ = SortMode::IdAscending;    ///< Order of getFilteredAndSorted().
 };
+
+#endif

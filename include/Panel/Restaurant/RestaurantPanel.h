@@ -2,9 +2,10 @@
  * @file RestaurantPanel.h
  * @brief The RestaurantPanel: defines what the restaurant panel contains.
  *
- * Provided interface: DO NOT MODIFY. Implement Panel/Restaurant/RestaurantPanel.cpp.
+ * Source: the course HW5 skeleton (see docs/HW5-README.md), implemented in Panel/Restaurant/RestaurantPanel.cpp.
  */
-#pragma once
+#ifndef FOODPANDA_PANEL_RESTAURANT_RESTAURANTPANEL_H
+#define FOODPANDA_PANEL_RESTAURANT_RESTAURANTPANEL_H
 #include "Panel/Panel.h"
 #include "Panel/Component/CommandBar.h"
 #include "Panel/Restaurant/RestaurantList.h"
@@ -42,3 +43,5 @@ private:
     RestaurantList* table_ = nullptr;        ///< Points to a child; owned by this Panel.
     CommandBar* commandBar_ = nullptr;       ///< Points to a child; owned by this Panel.
 };
+
+#endif

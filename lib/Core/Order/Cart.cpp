@@ -1,0 +1,51 @@
+#include "Order/Cart.h"
+
+#include <stdexcept>
+
+void Cart::add(const MenuItem& item, int quantity, const std::string& note) {
+    if (item.soldOut) throw std::invalid_argument(item.code + " " + item.name + " is sold out");
+    if (quantity < 1 || quantity > kMaxQuantity)
+        throw std::invalid_argument("Quantity must be 1.." + std::to_string(kMaxQuantity));
+
+    for (std::size_t i = 0; i < lines_.size(); ++i) {
+        CartLine& line = lines_[i];
+        if (line.code != item.code || line.note != note) continue;
+        if (line.quantity + quantity > kMaxQuantity)
+            throw std::invalid_argument("At most " + std::to_string(kMaxQuantity) + " of " + item.code);
+        line.quantity += quantity;
+        history_.push_back(Step{i, quantity, false});
+        return;
+    }
+    lines_.push_back(CartLine{item.code, item.name, item.price, quantity, note});
+    history_.push_back(Step{lines_.size() - 1, quantity, true});
+}
+
+bool Cart::undo() {
+    if (history_.empty()) return false;
+    const Step step = history_.back();
+    history_.pop_back();
+    if (step.created) {
+        // Steps are undone newest first, so a line created by this step is the last line.
+        lines_.pop_back();
+    } else {
+        lines_[step.line].quantity -= step.quantity;
+    }
+    return true;
+}
+
+void Cart::clear() {
+    lines_.clear();
+    history_.clear();
+}
+
+int Cart::total() const {
+    int sum = 0;
+    for (const CartLine& line : lines_) sum += line.subtotal();
+    return sum;
+}
+
+int Cart::itemCount() const {
+    int count = 0;
+    for (const CartLine& line : lines_) count += line.quantity;
+    return count;
+}

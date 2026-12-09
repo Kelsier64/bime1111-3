@@ -2,10 +2,9 @@
 #include <algorithm>
 #include <stdexcept>
 
-// Submit the whole FoodPanda folder as FoodPanda.zip (see the README). Do not change the headers or add main().
-//
-// Most of this file is provided: it is the data part of the HW4 RestaurantBrowser
-// solution. You implement TODO 1. The placeholder return only makes this skeleton compile.
+// Source: the course HW5 skeleton (see docs/HW5-README.md). The course provided
+// everything here except getFilteredAndSorted() (HW5 TODO 1) and findById()
+// (added for the final project).
 
 namespace {
     void validateValues(int fee, int rating) {
@@ -54,8 +53,27 @@ bool RestaurantData::updateRestaurant(int id, int deliveryFee, int rating) {
     return true;
 }
 std::vector<Restaurant> RestaurantData::getFilteredAndSorted() const {
-    // TODO 1: Select restaurants that meet both filters (-1 means disabled).
-    // Sort by ID ascending, delivery fee ascending, or rating descending (sortMode_).
-    // Break fee/rating ties by ID ascending. Return copies; do not modify restaurants_.
-    return {};
+    std::vector<Restaurant> result;
+    for (const auto& r : restaurants_) {
+        if (maxDeliveryFee_ != -1 && r.deliveryFee > maxDeliveryFee_) continue;
+        if (minRating_ != -1 && r.rating < minRating_) continue;
+        result.push_back(r);
+    }
+    // restaurants_ is sorted by ID, so a stable sort keeps ties in ID order.
+    if (sortMode_ == SortMode::DeliveryFeeAscending) {
+        std::stable_sort(result.begin(), result.end(), [](const Restaurant& a, const Restaurant& b) {
+            return a.deliveryFee < b.deliveryFee;
+        });
+    } else if (sortMode_ == SortMode::RatingDescending) {
+        std::stable_sort(result.begin(), result.end(), [](const Restaurant& a, const Restaurant& b) {
+            return a.rating > b.rating;
+        });
+    }
+    return result;
+}
+std::optional<Restaurant> RestaurantData::findById(int id) const {
+    auto it = std::lower_bound(restaurants_.begin(), restaurants_.end(), id,
+                               [](const Restaurant& r, int key) { return r.id < key; });
+    if (it == restaurants_.end() || it->id != id) return std::nullopt;
+    return *it;
 }

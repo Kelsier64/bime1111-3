@@ -2,9 +2,10 @@
  * @file CenteredText.h
  * @brief The CenteredText component.
  *
- * Provided interface: DO NOT MODIFY. Implement Panel/Component/CenteredText.cpp.
+ * Source: the course HW5 skeleton (see docs/HW5-README.md), implemented in Panel/Component/CenteredText.cpp.
  */
-#pragma once
+#ifndef FOODPANDA_PANEL_COMPONENT_CENTEREDTEXT_H
+#define FOODPANDA_PANEL_COMPONENT_CENTEREDTEXT_H
 #include "Panel/Panel.h"
 #include <string>
 
@@ -23,3 +24,5 @@ public:
 private:
     std::string text_;   ///< The text to show.
 };
+
+#endif

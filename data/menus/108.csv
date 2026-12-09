@@ -1,0 +1,9 @@
+code,category,name,price,soldOut,tags
+A1,Curry rice,Chicken curry rice,120,no,hot
+A2,Curry rice,Pork cutlet curry,150,no,
+A3,Curry rice,Vegetable curry,110,no,veg
+A4,Curry rice,Beef curry,160,yes,
+B1,Sides,Fried egg,15,no,
+B2,Sides,"Salad, Japanese style",45,no,veg
+C1,Drinks,Black tea,25,no,
+C2,Drinks,Lassi,55,no,

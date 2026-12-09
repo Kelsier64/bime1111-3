@@ -2,9 +2,10 @@
  * @file Title.h
  * @brief The Title component.
  *
- * Provided interface: DO NOT MODIFY. Implement Panel/Component/Title.cpp.
+ * Source: the course HW5 skeleton (see docs/HW5-README.md), implemented in Panel/Component/Title.cpp.
  */
-#pragma once
+#ifndef FOODPANDA_PANEL_COMPONENT_TITLE_H
+#define FOODPANDA_PANEL_COMPONENT_TITLE_H
 #include "Panel/Panel.h"
 #include <string>
 
@@ -22,3 +23,5 @@ public:
 private:
     std::string text_;   ///< The title.
 };
+
+#endif

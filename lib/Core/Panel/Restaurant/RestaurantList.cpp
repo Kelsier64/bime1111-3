@@ -7,20 +7,27 @@
 #include <stdexcept>
 #include <string>
 
-// The README gives the exact text each component must print.
-// The placeholder returns and (void) casts only make this skeleton compile.
+#include "Util/TextWidth.h"
+
+// docs/HW5-README.md gives the exact text each component prints.
 
 void TableHeader::render(std::ostream& out) const {
-    // TODO 10: Print the column titles ID, Restaurant, Fee, Rating.
-    (void)out;
+    out << "| " << text::padRight("ID", 10) << " | " << text::padRight("Restaurant", 24)
+        << " | " << text::padLeft("Fee", 9) << " | " << text::padLeft("Rating", 6) << " |\n";
 }
 
 RestaurantRow::RestaurantRow(const Restaurant& restaurant) : restaurant_(restaurant) {}
 
 void RestaurantRow::render(std::ostream& out) const {
-    // TODO 11: Print the ID, the first 24 bytes of the name, the delivery fee, and
-    // the rating as X.Y (45 -> 4.5). Do not change the stored name.
-    (void)out;
+    // HW5 printed the first 24 bytes of the name. The final project cuts at 24
+    // terminal columns instead, so a Chinese name is never cut inside a character
+    // and the row stays aligned. ASCII names print exactly as in HW5.
+    const std::string rating =
+        std::to_string(restaurant_.rating / 10) + "." + std::to_string(restaurant_.rating % 10);
+    out << "| " << text::padLeft(std::to_string(restaurant_.id), 10) << " | "
+        << text::padRight(restaurant_.name, 24) << " | "
+        << text::padLeft(std::to_string(restaurant_.deliveryFee), 9) << " | "
+        << text::padLeft(rating, 6) << " |\n";
 }
 
 // Provided.
@@ -29,9 +36,10 @@ RestaurantList::RestaurantList(const RestaurantData& data, int pageSize)
     if (pageSize < 1 || pageSize > 8) throw std::invalid_argument("Page size must be 1..8");
 }
 int RestaurantList::getTotalPages() const {
-    // TODO 2: Count data_'s filtered restaurants, divide by pageSize_, and round
-    // up. Return at least 1, even with no matches.
-    return 1;
+    const std::size_t count = data_.getFilteredAndSorted().size();
+    const std::size_t size = static_cast<std::size_t>(pageSize_);
+    const std::size_t pages = (count + size - 1) / size;
+    return pages == 0 ? 1 : static_cast<int>(pages);
 }
 // Provided (the page handling from HW4).
 int RestaurantList::getCurrentPage() const { return std::min(page_, getTotalPages()); }
@@ -46,10 +54,18 @@ std::vector<Restaurant> RestaurantList::getCurrentItems() const {
 }
 
 void RestaurantList::render(std::ostream& out) const {
-    // TODO 12: Draw the current page. Build a local Panel, fill it with
-    // addComponent() in this order, then render it to out:
-    //   TableHeader, Border('|'),
-    //   one RestaurantRow per current item, or CenteredText("No matching restaurants") if none,
-    //   Border('|'), CenteredText("Page <current> / <total>"), Border(' ')
-    (void)out;
+    Panel page;
+    page.addComponent(std::make_unique<TableHeader>());
+    page.addComponent(std::make_unique<Border>('|'));
+    const auto items = getCurrentItems();
+    if (items.empty()) {
+        page.addComponent(std::make_unique<CenteredText>("No matching restaurants"));
+    } else {
+        for (const auto& r : items) page.addComponent(std::make_unique<RestaurantRow>(r));
+    }
+    page.addComponent(std::make_unique<Border>('|'));
+    page.addComponent(std::make_unique<CenteredText>(
+        "Page " + std::to_string(getCurrentPage()) + " / " + std::to_string(getTotalPages())));
+    page.addComponent(std::make_unique<Border>(' '));
+    page.render(out);
 }

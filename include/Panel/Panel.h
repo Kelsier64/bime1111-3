@@ -2,13 +2,13 @@
  * @file Panel.h
  * @brief Renderable and Panel: the Composite design pattern for the screen.
  *
- * Provided interface: DO NOT MODIFY. Implement Panel/Panel.cpp.
+ * Source: the course HW5 skeleton (see docs/HW5-README.md), implemented in Panel/Panel.cpp.
  *
  * @verbatim
    Renderable                anything that can be drawn
-   ├── Panel                 holds child Renderable objects
-   │   └── RestaurantPanel   (Panel/Restaurant/)
-   └── Border, CenteredText, Title, StatusBar, CommandBar   (Panel/Component/)
+   +-- Panel                 holds child Renderable objects
+   |   +-- RestaurantPanel   (Panel/Restaurant/)
+   +-- Border, CenteredText, Title, StatusBar, CommandBar   (Panel/Component/)
        TableHeader, RestaurantRow, RestaurantList           (Panel/Restaurant/)
                              components: draw themselves, hold no children
    @endverbatim
@@ -16,7 +16,8 @@
  * A Panel may contain components and other panels, so the screen is a tree.
  * Callers draw any node of the tree the same way: node.render(out).
  */
-#pragma once
+#ifndef FOODPANDA_PANEL_PANEL_H
+#define FOODPANDA_PANEL_PANEL_H
 #include <cstddef>
 #include <memory>
 #include <ostream>
@@ -64,3 +65,5 @@ public:
 private:
     std::vector<std::unique_ptr<Renderable>> children_;   ///< Owned children, in order.
 };
+
+#endif

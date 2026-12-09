@@ -2,9 +2,10 @@
  * @file Border.h
  * @brief The Border component.
  *
- * Provided interface: DO NOT MODIFY. Implement Panel/Component/Border.cpp.
+ * Source: the course HW5 skeleton (see docs/HW5-README.md), implemented in Panel/Component/Border.cpp.
  */
-#pragma once
+#ifndef FOODPANDA_PANEL_COMPONENT_BORDER_H
+#define FOODPANDA_PANEL_COMPONENT_BORDER_H
 #include "Panel/Panel.h"
 
 /**
@@ -19,3 +20,5 @@ public:
 private:
     char edge_;   ///< The character at both ends.
 };
+
+#endif

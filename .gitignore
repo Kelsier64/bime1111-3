@@ -1,0 +1,8 @@
+build/
+build-*/
+.cache/
+*.o
+*.d
+/main
+/main.exe
+.claude/

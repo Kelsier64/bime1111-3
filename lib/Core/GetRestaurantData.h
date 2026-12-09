@@ -2,9 +2,10 @@
  * @file GetRestaurantData.h
  * @brief Reads the restaurant data file.
  *
- * Provided interface: DO NOT MODIFY. Implement GetRestaurantData.cpp.
+ * Source: the course HW5 skeleton (see docs/HW5-README.md), implemented in GetRestaurantData.cpp.
  */
-#pragma once
+#ifndef FOODPANDA_GETRESTAURANTDATA_H
+#define FOODPANDA_GETRESTAURANTDATA_H
 #include "Restaurant/Restaurant.h"
 #include <string>
 #include <vector>
@@ -20,3 +21,5 @@
  * @throws std::runtime_error if the file cannot be opened or a line is malformed.
  */
 std::vector<Restaurant> getRestaurantData(const std::string& path = "data/restaurants.csv");
+
+#endif

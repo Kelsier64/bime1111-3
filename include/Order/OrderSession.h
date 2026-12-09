@@ -1,0 +1,55 @@
+/**
+ * @file OrderSession.h
+ * @brief OrderSession: the restaurant being ordered from, its menu and the cart
+ *        (new in the final project).
+ */
+#ifndef FOODPANDA_ORDER_ORDERSESSION_H
+#define FOODPANDA_ORDER_ORDERSESSION_H
+
+#include "Menu/Menu.h"
+#include "Order/Cart.h"
+#include "Restaurant/Restaurant.h"
+
+/**
+ * @brief What the menu page shows: one open restaurant, its menu and the cart.
+ *
+ * The menu page's components keep a reference to the session and read it each
+ * time they are drawn, the same way StatusBar reads RestaurantData.
+ */
+class OrderSession {
+public:
+    /// @brief Opens @p restaurant with @p menu and an empty cart.
+    void open(const Restaurant& restaurant, const Menu& menu);
+    /// @brief Closes the restaurant and empties the cart.
+    void close();
+    /// @return true if a restaurant is open.
+    bool isOpen() const { return open_; }
+
+    /// @return The open restaurant (unspecified if none is open).
+    const Restaurant& restaurant() const { return restaurant_; }
+    /// @return The open restaurant's menu (empty if none is open).
+    const Menu& menu() const { return menu_; }
+    /// @return The cart, to add and undo.
+    Cart& cart() { return cart_; }
+    /// @return The cart, read-only.
+    const Cart& cart() const { return cart_; }
+
+    /**
+     * @brief Places the order in the cart and empties the cart.
+     *
+     * TODO(storage owner): append the order to the order journal so it survives
+     * a crash, and hand it to the kitchen display.
+     * @return The order number, counting from 1.
+     * @throws std::logic_error if the cart is empty.
+     */
+    int placeOrder();
+
+private:
+    bool open_ = false;
+    Restaurant restaurant_{0, "", 0, 0};
+    Menu menu_;
+    Cart cart_;
+    int nextOrderNumber_ = 1;
+};
+
+#endif

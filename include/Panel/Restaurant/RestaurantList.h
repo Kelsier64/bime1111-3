@@ -2,9 +2,10 @@
  * @file RestaurantList.h
  * @brief The restaurant table: TableHeader, RestaurantRow, and RestaurantList.
  *
- * Provided interface: DO NOT MODIFY. Implement Panel/Restaurant/RestaurantList.cpp.
+ * Source: the course HW5 skeleton (see docs/HW5-README.md), implemented in Panel/Restaurant/RestaurantList.cpp.
  */
-#pragma once
+#ifndef FOODPANDA_PANEL_RESTAURANT_RESTAURANTLIST_H
+#define FOODPANDA_PANEL_RESTAURANT_RESTAURANTLIST_H
 #include "Panel/Panel.h"
 #include "Restaurant/Restaurant.h"
 #include "Restaurant/RestaurantData.h"
@@ -89,3 +90,5 @@ private:
     int pageSize_;                 ///< Rows per page, 1..8.
     int page_ = 1;                 ///< The chosen page; see getCurrentPage().
 };
+
+#endif

@@ -1,10 +1,20 @@
 #include "Panel/Component/StatusBar.h"
 
-// The placeholder (void) cast only makes this skeleton compile.
+namespace {
+const char* sortModeName(SortMode mode) {
+    switch (mode) {
+        case SortMode::IdAscending: return "ID ascending";
+        case SortMode::DeliveryFeeAscending: return "Fee ascending";
+        case SortMode::RatingDescending: return "Rating descending";
+    }
+    return "Unknown";
+}
+}  // namespace
 
 StatusBar::StatusBar(const RestaurantData& data) : data_(data) {}
 
 void StatusBar::render(std::ostream& out) const {
-    // TODO 8: Print data_'s current filters and sort mode on one line.
-    (void)out;
+    out << "Max fee: " << data_.getMaxDeliveryFee()
+        << " | Min rating: " << data_.getMinRating() << " (-1 = off)"
+        << " | Sort: " << sortModeName(data_.getSortMode()) << '\n';
 }

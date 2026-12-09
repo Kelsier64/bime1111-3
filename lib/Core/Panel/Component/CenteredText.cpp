@@ -1,13 +1,19 @@
 #include "Panel/Component/CenteredText.h"
+#include "Util/TextWidth.h"
 #include <string>
-
-// The README gives the exact text each component must print.
-// The placeholder (void) cast only makes this skeleton compile.
 
 CenteredText::CenteredText(const std::string& text) : text_(text) {}
 
 void CenteredText::render(std::ostream& out) const {
-    // TODO 6: Print '|', text_ centered in kInnerWidth columns, "|\n".
-    // Extra space goes to the right. If text_ is too long, use no padding.
-    (void)out;
+    // HW5 used text_.size(); the final project counts terminal columns instead,
+    // so Chinese names are centered too. ASCII text gives the same result.
+    const int pad = kInnerWidth - text::displayWidth(text_);
+    out << '|';
+    if (pad > 0) {
+        out << std::string(static_cast<std::size_t>(pad / 2), ' ') << text_
+            << std::string(static_cast<std::size_t>(pad - pad / 2), ' ');
+    } else {
+        out << text_;
+    }
+    out << "|\n";
 }
