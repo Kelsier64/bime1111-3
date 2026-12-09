@@ -4,9 +4,12 @@
 # Run from anywhere: sh tools/smoke.sh
 cd "$(dirname "$0")/.." || exit 1
 make -s main || exit 1
+# On Windows (MSYS2) the program is main.exe; a Linux build may leave ./main beside it.
+program=./main
+[ "$OS" = "Windows_NT" ] && program=./main.exe
 
 out=$(printf '%s\n' "open 107" "a1x2 B1 #no cilantro, extra soup A9" "A3" "C2*100" "u" "pay" "b" \
-    "sort rating" "open 999" "open 101" "b" "q" | ./main --no-clear) || { echo "smoke: main failed"; exit 1; }
+    "sort rating" "open 999" "open 101" "b" "q" | "$program" --no-clear) || { echo "smoke: main failed"; exit 1; }
 
 status=0
 expect() {
