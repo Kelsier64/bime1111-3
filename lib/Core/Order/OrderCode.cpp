@@ -80,17 +80,19 @@ OrderParseResult parseOrderCode(std::string_view line) {
     for (std::size_t i = 0; i < tokens.size(); ++i) {
         const std::string& token = tokens[i].text;
         if (token.front() == '#') {
-            // The note runs until the next token that reads as an item, and keeps
-            // the commas between its words (but not one before that item).
+            // A note ends at the next item or note marker. Keep commas between
+            // its words.
             std::string note = token.substr(1);
             bool comma = tokens[i].commaAfter;
             while (i + 1 < tokens.size()) {
+                const auto& next = tokens[i + 1];
+                if (next.text.front() == '#') break;
                 OrderRequest ignored;
                 std::string ignoredError;
-                if (parseItem(tokens[i + 1].text, ignored, ignoredError) == ItemParse::Ok) break;
+                if (parseItem(next.text, ignored, ignoredError) == ItemParse::Ok) break;
                 if (!note.empty()) note += comma ? ", " : " ";
-                note += tokens[i + 1].text;
-                comma = tokens[i + 1].commaAfter;
+                note += next.text;
+                comma = next.commaAfter;
                 ++i;
             }
             addNote(result, token, note);

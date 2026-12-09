@@ -6,6 +6,7 @@ namespace text {
 namespace {
 
 constexpr char32_t kReplacement = 0xFFFD;
+constexpr char32_t kMinCodePointByLength[] = {0, 0, 0x80, 0x800, 0x10000};
 
 struct Range {
     char32_t first;
@@ -70,6 +71,11 @@ char32_t decodeNext(std::string_view text, std::size_t& index) {
             return kReplacement;
         }
         codePoint = (codePoint << 6) | (next & 0x3F);
+    }
+    if (codePoint < kMinCodePointByLength[length] || codePoint > 0x10FFFF ||
+        (codePoint >= 0xD800 && codePoint <= 0xDFFF)) {
+        ++index;
+        return kReplacement;
     }
     index += length;
     return codePoint;

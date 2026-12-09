@@ -3,6 +3,7 @@
 
 #include <fstream>
 #include <stdexcept>
+#include <unordered_set>
 
 namespace {
 
@@ -28,6 +29,7 @@ std::vector<std::string> parseTags(const std::string& field) {
 
 Menu readMenu(std::ifstream& file, const std::string& path) {
     std::vector<MenuItem> items;
+    std::unordered_set<std::string> codes;
     std::string line;
     std::getline(file, line);  // header
     int lineNumber = 1;
@@ -38,17 +40,19 @@ Menu readMenu(std::ifstream& file, const std::string& path) {
         try {
             const auto fields = csv::splitLine(line);
             if (fields.size() != 6) throw std::runtime_error("expected 6 fields, got " + std::to_string(fields.size()));
-            items.push_back(MenuItem{fields[0], fields[1], fields[2], csv::parseInt(fields[3], "price"),
-                                     parseSoldOut(fields[4]), parseTags(fields[5])});
+            // Use Menu's validation and code normalization for each row.
+            const Menu row({{fields[0], fields[1], fields[2], csv::parseInt(fields[3], "price"),
+                             parseSoldOut(fields[4]), parseTags(fields[5])}});
+            const auto& item = row.items().front();
+            if (!codes.insert(item.code).second) {
+                throw std::invalid_argument("Duplicate menu code " + item.code);
+            }
+            items.push_back(item);
         } catch (const std::exception& e) {
             throw std::runtime_error(path + ":" + std::to_string(lineNumber) + ": " + e.what());
         }
     }
-    try {
-        return Menu(items);
-    } catch (const std::invalid_argument& e) {
-        throw std::runtime_error(path + ": " + e.what());
-    }
+    return Menu(items);
 }
 
 }  // namespace
