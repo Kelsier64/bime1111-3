@@ -9,6 +9,10 @@ CPPFLAGS += -Iinclude -Ilib/Core
 ifeq ($(OS),Windows_NT)
     EXE := .exe
     BUILD ?= build-win
+    # Link the C++ runtime into main.exe. A dynamically linked build crashes on
+    # start when another libstdc++-6.dll (Git for Windows ships one) comes first
+    # on PATH, for example when it is run from PowerShell instead of MSYS2.
+    LDFLAGS += -static
 else
     EXE :=
     BUILD ?= build
@@ -25,7 +29,7 @@ main: $(BUILD)/main$(EXE)
 	cp $(BUILD)/main$(EXE) main$(EXE)
 
 $(BUILD)/main$(EXE): $(CORE_OBJECTS) $(BUILD)/tools/cli/main.o
-	$(CXX) $(CXXFLAGS) $^ -o $@
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) $^ -o $@
 
 $(BUILD)/unit_tests$(EXE): $(CORE_OBJECTS) $(TEST_OBJECTS)
 	$(CXX) $(CXXFLAGS) $^ -lgtest -lgtest_main -pthread -o $@
