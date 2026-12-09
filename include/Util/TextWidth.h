@@ -24,7 +24,8 @@ int codePointWidth(char32_t codePoint);
 
 /**
  * @brief The number of terminal columns @p text takes.
- * @param text UTF-8 text. Each invalid byte counts as one column.
+ * @param text UTF-8 text. Complete ANSI CSI sequences take zero columns.
+ * Each invalid UTF-8 byte counts as one column.
  */
 int displayWidth(std::string_view text);
 
@@ -32,6 +33,7 @@ int displayWidth(std::string_view text);
  * @brief The longest beginning of @p text that fits in @p width columns.
  *
  * The text is cut only between code points, never inside a multi-byte character.
+ * Pass plain text here and to the padding functions. Apply SGR styling after fitting.
  * @return @p text unchanged if it already fits; an empty string if @p width <= 0.
  */
 std::string fitWidth(std::string_view text, int width);
@@ -47,6 +49,9 @@ std::string padRight(std::string_view text, int width);
  * @return Exactly @p width columns (or an empty string if @p width <= 0).
  */
 std::string padLeft(std::string_view text, int width);
+
+/// Replaces terminal control characters and line separators with spaces.
+std::string singleLine(std::string_view text);
 
 }  // namespace text
 

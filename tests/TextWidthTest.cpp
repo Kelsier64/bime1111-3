@@ -15,6 +15,15 @@ TEST(TextWidthTest, CountsAsciiWideCombiningAndInvalidBytes) {
     EXPECT_EQ(text::displayWidth("e" "\xCC\x81" "\xE4\xB8\xAD" "Z"), 4);
 }
 
+TEST(TextWidthTest, IgnoresCompleteAnsiCsiSequences) {
+    EXPECT_EQ(text::displayWidth("\x1B[2J\x1B[H\x1B[1;97;48;5;198m" "\xE4\xB8\xAD" "\x1B[0m A"), 4);
+    EXPECT_EQ(text::displayWidth("\x1B[31"), 3);
+}
+
+TEST(TextWidthTest, ReplacesControlsInDisplayText) {
+    EXPECT_EQ(text::singleLine("a\t\n\x1B[31m" "\xE4\xB8\xAD"), "a   [31m" "\xE4\xB8\xAD");
+}
+
 TEST(TextWidthTest, CountsEachByteOfAnInvalidUtf8Encoding) {
     for (const std::string_view bytes : {
              "\xC0\xAF",          // Overlong two-byte encoding.
