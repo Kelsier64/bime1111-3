@@ -1,5 +1,10 @@
 #include "DeliveryApp.h"
+#include "GetRestaurantData.h"
+#include "Kiosk.h"
+#include "Menu/GetMenuData.h"
 #include "Panel/Panel.h"
+#include "Qr/MenuQrText.h"
+#include "Qr/QrCode.h"
 #include "Util/TextWidth.h"
 
 #include <gtest/gtest.h>
@@ -134,6 +139,34 @@ TEST(ScreenTest, ColoredScreensKeepExactWidthsWithChineseText) {
     expectWidths(render(app));
     app.showPage(DeliveryApp::Page::Help);
     expectWidths(render(app));
+}
+
+TEST(ScreenTest, PhoneMenuCentersTheFullRestaurant107QrInBothColorModes) {
+    for (const bool color : {false, true}) {
+        SCOPED_TRACE(color);
+        DeliveryApp app(getRestaurantData(), 5, color);
+        Kiosk kiosk(app, [](int id) { return getMenuDataOrEmpty(menuPathFor(id)); });
+        ASSERT_TRUE(kiosk.handle("open 107"));
+        ASSERT_TRUE(kiosk.handle("qr"));
+        ASSERT_EQ(app.page(), DeliveryApp::Page::Qr);
+
+        const auto screen = render(app);
+        expectWidths(screen);
+        if (!color) {
+            EXPECT_EQ(screen.find('\x1B'), std::string::npos);
+        }
+        const auto& session = app.session();
+        const auto& name = session.restaurant().name;
+        EXPECT_NE(withoutCsi(screen).find("FoodPanda  /  Phone menu" + std::string(ui::kDot) + name),
+                  std::string::npos);
+        const auto code = encodeQr(menuQrText(name, session.menu()), QrErrorCorrection::Low);
+        const std::string indent((80 - code.size - 8) / 2, ' ');
+        std::string expected = "\n";
+        for (const auto& line : renderQr(code, color)) expected += indent + line + '\n';
+        EXPECT_NE(screen.find(expected), std::string::npos);
+        EXPECT_NE(screen.find("Scan with your phone camera to read the menu."), std::string::npos);
+        EXPECT_NE(screen.find("Press Enter or type b to go back to the menu."), std::string::npos);
+    }
 }
 
 }  // namespace

@@ -1,7 +1,10 @@
 #include "DeliveryApp.h"
 #include "Panel/Component/Title.h"
+#include "Qr/MenuQrText.h"
+#include "Qr/QrCode.h"
 
 #include <memory>
+#include <stdexcept>
 #include <utility>
 
 namespace {
@@ -21,7 +24,7 @@ public:
         ui::row(out, "clear              Clear the filters");
         ui::rule(out, ui::Rule::Middle);
         heading(out, "Order from a menu");
-        ui::row(out, "A1x2 B1 #no ice   Add items (x2 or *2 for quantity, # for a note)");
+        ui::row(out, "A1x2 B1 #no ice    Add items (x2 or *2 for quantity, # for a note)");
         ui::row(out, "u / pay            Undo the last add / check out");
         ui::row(out, "qr / b             Phone menu / back to the restaurants");
         ui::row(out, "n / p              Next / previous menu page");
@@ -74,11 +77,36 @@ void DeliveryApp::checkout() {
     showPage(Page::Receipt);
 }
 
+void DeliveryApp::showPhoneMenu() {
+    constexpr int quietZone = 4;
+    const auto code = encodeQr(menuQrText(session_.restaurant().name, session_.menu()),
+                               QrErrorCorrection::Low);
+    const int width = code.size + 2 * quietZone;
+    if (width > ui::kWidth) throw std::length_error("The QR code exceeds the screen width.");
+
+    qrLines_ = renderQr(code, color_, quietZone);
+    const int indent = (ui::kWidth - width) / 2;
+    for (auto& line : qrLines_) line.insert(0, indent, ' ');
+    setMessage("");
+    showPage(Page::Qr);
+}
+
+void DeliveryApp::renderPhoneMenu(std::ostream& out) const {
+    Title("Phone menu", color_, &session_.restaurant().name).render(out);
+    ui::rule(out, ui::Rule::Bottom);
+    out << '\n';
+    for (const auto& line : qrLines_) out << line << '\n';
+    out << "\n  Scan with your phone camera to read the menu.\n";
+    CommandBar(feedback_, color_, {"Press Enter or type b to go back to the menu."},
+               "Phone menu > ").render(out);
+}
+
 void DeliveryApp::render(std::ostream& out) const {
     switch (page_) {
         case Page::Restaurants: screen_.render(out); break;
         case Page::Menu: menuScreen_.render(out); break;
         case Page::Receipt: receiptScreen_.render(out); break;
         case Page::Help: helpScreen_.render(out); break;
+        case Page::Qr: renderPhoneMenu(out); break;
     }
 }
